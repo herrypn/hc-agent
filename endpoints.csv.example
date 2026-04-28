@@ -1,0 +1,4 @@
+name,mode,target
+Google,http,https://www.google.com
+GitHub,http,https://github.com
+LocalRedis,tcp,localhost:6379

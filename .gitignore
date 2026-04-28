@@ -1,0 +1,18 @@
+# Binary
+hc-agent
+
+# Config (contains secrets/local settings)
+.env
+
+# Endpoint list (may contain internal hostnames)
+endpoints.csv
+
+# Log output
+logs/
+
+# macOS
+.DS_Store
+
+# Go build cache
+*.test
+*.out
