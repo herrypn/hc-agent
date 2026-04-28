@@ -14,9 +14,63 @@ A lightweight Go agent that periodically checks multiple HTTP and TCP endpoints 
 
 ---
 
-## Requirements
+## Prerequisites
 
-- [Go 1.21+](https://go.dev/dl/)
+Before building, make sure the following tools are installed on your system.
+
+### 1. Go 1.21+
+
+This project requires **Go 1.21 or later**.
+
+**Check your version:**
+```bash
+go version
+# Expected: go version go1.21.x ...
+```
+
+**Install Go:**
+
+| OS | Method |
+|---|---|
+| **macOS** | `brew install go` or download from [go.dev/dl](https://go.dev/dl/) |
+| **Linux** | `sudo apt install golang-go` (Ubuntu/Debian) or `sudo dnf install golang` (Fedora/RHEL) or download from [go.dev/dl](https://go.dev/dl/) |
+| **Windows** | Download installer from [go.dev/dl](https://go.dev/dl/) |
+
+After installing, ensure Go's binary directory is in your `PATH`:
+```bash
+export PATH=$PATH:$(go env GOPATH)/bin
+```
+
+> Add that line to your `~/.bashrc`, `~/.zshrc`, or equivalent shell profile to persist it.
+
+---
+
+### 2. Git
+
+Required to clone the repository.
+
+```bash
+git --version
+```
+
+**Install Git:**
+- **macOS**: `brew install git` or install Xcode Command Line Tools: `xcode-select --install`
+- **Linux**: `sudo apt install git` / `sudo dnf install git`
+- **Windows**: [git-scm.com/downloads](https://git-scm.com/downloads)
+
+---
+
+### 3. Make _(optional, for `make` commands)_
+
+`make` is optional — all commands can also be run directly with `go`.
+
+```bash
+make --version
+```
+
+- **macOS**: included with Xcode Command Line Tools (`xcode-select --install`)
+- **Linux**: `sudo apt install make` / `sudo dnf install make`
+- **Windows**: install via [GnuWin32](http://gnuwin32.sourceforge.net/packages/make.htm) or use `go` commands directly
 
 ---
 
