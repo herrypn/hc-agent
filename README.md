@@ -76,19 +76,41 @@ make --version
 
 ## Build
 
+The project can be built for multiple environments.
+
+### Option 1: Native Go (Cross-Compile)
+
+You can build for any platform by setting the `GOOS` and `GOARCH` environment variables.
+
+| Target Platform | Command |
+|---|---|
+| **macOS (Intel/AMD64)** | `GOOS=darwin GOARCH=amd64 go build -o hc-agent-darwin-amd64 .` |
+| **macOS (Apple Silicon)** | `GOOS=darwin GOARCH=arm64 go build -o hc-agent-darwin-arm64 .` |
+| **Linux (AMD64)** | `GOOS=linux GOARCH=amd64 go build -o hc-agent-linux-amd64 .` |
+| **Linux (ARM64)** | `GOOS=linux GOARCH=arm64 go build -o hc-agent-linux-arm64 .` |
+| **Linux (ARMv7)** (Raspberry Pi 3/4) | `GOOS=linux GOARCH=arm GOARM=7 go build -o hc-agent-linux-armv7 .` |
+| **Windows (AMD64)** | `GOOS=windows GOARCH=amd64 go build -o hc-agent-windows-amd64.exe .` |
+| **Windows (ARM64)** | `GOOS=windows GOARCH=arm64 go build -o hc-agent-windows-arm64.exe .` |
+
+> Note: To reduce the binary size, you can append `-ldflags "-s -w"` to the build command (this removes debugging symbols).
+
+### Option 2: Using Make
+
+If you have `make` installed, there are pre-configured cross-compile targets that automatically build stripped binaries into the `dist/` directory.
+
 ```bash
-# Clone / navigate to the project
-cd hc-agent
-
-# Build binary
-go build -o hc-agent .
-```
-
-Or using Make:
-
-```bash
+# Build for your current local OS and output as 'hc-agent'
 make build
+
+# Build for all platforms (outputs to dist/)
+make build-all
+
+# Or build individual platforms:
+make build-mac-arm64
+make build-linux-amd64
+make build-windows-amd64
 ```
+Check the `Makefile` for the full list of supported targets.
 
 ---
 
@@ -220,9 +242,12 @@ Each check appends a pretty-printed JSON object to the log file:
 | Target | Description |
 |---|---|
 | `make run` | Run via `go run main.go` |
-| `make build` | Compile binary to `./hc-agent` |
+| `make build` | Compile binary to `./hc-agent` for your current OS |
+| `make build-all` | Cross-compile for all supported architectures to `dist/` |
 | `make tidy` | Tidy Go dependencies |
-| `make clean` | Remove binary and `logs/` directory |
+| `make clean` | Remove binaries and `logs/` directory |
+
+*(See `Makefile` for individual platform build targets like `build-linux-amd64`)*
 
 ---
 
