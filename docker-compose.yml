@@ -1,0 +1,12 @@
+services:
+  hc-agent:
+    build: .
+    container_name: hc-agent
+    volumes:
+      # Mount endpoints.csv as read-only
+      - ./endpoints.csv:/app/endpoints.csv:ro
+      # Mount logs directory to persist logs on host
+      - ./logs:/app/logs
+    env_file:
+      - .env
+    restart: unless-stopped

@@ -31,9 +31,15 @@ type Config struct {
 	Endpoints          []Endpoint
 	IntervalSeconds    int
 	LogFile            string
+	LogOutput          string
 	HTTPTimeoutSeconds int
 	TCPTimeoutSeconds  int
 	WorkerPoolSize     int // max concurrent endpoint checks
+
+	// Elasticsearch
+	ElasticsearchURL    string
+	ElasticsearchIndex  string
+	ElasticsearchAPIKey string
 }
 
 // Load reads .env (if present) and parses all config from environment
@@ -61,6 +67,11 @@ func Load(envFile string) (*Config, error) {
 		logFile = "./logs/hc.log"
 	}
 
+	logOutput := strings.ToLower(os.Getenv("LOG_OUTPUT"))
+	if logOutput != "stdout" {
+		logOutput = "file" // default
+	}
+
 	httpTimeout, err := getEnvInt("HTTP_TIMEOUT_SECONDS", 5)
 	if err != nil {
 		return nil, err
@@ -79,13 +90,24 @@ func Load(envFile string) (*Config, error) {
 		workerPool = 1
 	}
 
+	esURL := strings.TrimRight(os.Getenv("ELASTICSEARCH_URL"), "/")
+	esIndex := os.Getenv("ELASTICSEARCH_INDEX")
+	if esIndex == "" {
+		esIndex = "hc-agent-logs"
+	}
+	esAPIKey := os.Getenv("ELASTICSEARCH_API_KEY")
+
 	return &Config{
 		Endpoints:          endpoints,
 		IntervalSeconds:    interval,
 		LogFile:            logFile,
+		LogOutput:          logOutput,
 		HTTPTimeoutSeconds: httpTimeout,
 		TCPTimeoutSeconds:  tcpTimeout,
 		WorkerPoolSize:     workerPool,
+		ElasticsearchURL:   esURL,
+		ElasticsearchIndex: esIndex,
+		ElasticsearchAPIKey: esAPIKey,
 	}, nil
 }
 

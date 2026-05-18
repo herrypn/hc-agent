@@ -14,8 +14,21 @@ INTERVAL_SECONDS=30
 # Output log file path (directory will be created if missing)
 LOG_FILE=./logs/hc.log
 
+# Set to "stdout" to print JSON logs to standard output instead of a file (useful for Kubernetes)
+LOG_OUTPUT=file
+
 # HTTP GET timeout (seconds)
 HTTP_TIMEOUT_SECONDS=5
 
 # TCP dial timeout (seconds)
 TCP_TIMEOUT_SECONDS=3
+
+# ──────────────────────────────────────────────
+# Elasticsearch (ELK) Streaming
+# ──────────────────────────────────────────────
+# URL to Elasticsearch (leave blank to disable ELK streaming)
+ELASTICSEARCH_URL=
+# Elasticsearch Index Name
+ELASTICSEARCH_INDEX=hc-agent-logs
+# API Key for authentication (Authorization: ApiKey <KEY>)
+ELASTICSEARCH_API_KEY=

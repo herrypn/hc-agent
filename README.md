@@ -8,7 +8,10 @@ A lightweight Go agent that periodically checks multiple HTTP and TCP endpoints 
 - 🌐 **HTTP mode** — GET request; 1xx–3xx = UP, else DOWN
 - 🔌 **TCP mode** — dial `host:port`; connect = UP, else DOWN
 - ⚙️ **Env-file config** — all settings in `.env`
-- 📝 **JSON pretty log** — each check appended as a JSON object
+- 📝 **JSON pretty log** — each check appended as a JSON object (or stdout)
+- 🐳 **Docker Support** — ready to run via `docker-compose`
+- 🚀 **High Concurrency** — configurable worker pool size for 1000+ endpoints
+- 📊 **ELK Streaming** — direct asynchronous log streaming to Elasticsearch
 - ⏱️ **Periodic execution** — configurable interval; runs immediately on start
 - 🛑 **Graceful shutdown** — Ctrl+C / SIGTERM handled cleanly
 
@@ -134,11 +137,24 @@ INTERVAL_SECONDS=30
 # Output log file path (directory is created automatically)
 LOG_FILE=./logs/hc.log
 
+# Set to "stdout" to print JSON logs to standard output instead of a file (useful for Kubernetes/Docker)
+LOG_OUTPUT=file
+
 # HTTP GET timeout (seconds)
 HTTP_TIMEOUT_SECONDS=5
 
 # TCP dial timeout (seconds)
 TCP_TIMEOUT_SECONDS=3
+
+# Max concurrent workers for checking endpoints
+WORKER_POOL_SIZE=1000
+
+# URL to Elasticsearch (leave blank to disable ELK streaming)
+ELASTICSEARCH_URL=
+# Elasticsearch Index Name
+ELASTICSEARCH_INDEX=hc-agent-logs
+# API Key for authentication (Authorization: ApiKey <KEY>)
+ELASTICSEARCH_API_KEY=
 ```
 
 ### 3. Edit `endpoints.csv`
@@ -178,6 +194,9 @@ make run
 
 # Or without building first
 go run main.go
+
+# Or via Docker Compose
+docker compose up -d --build
 ```
 
 ### Example output
@@ -256,10 +275,12 @@ Each check appends a pretty-printed JSON object to the log file:
 ```
 hc-agent/
 ├── main.go                  # Entry point
+├── Dockerfile               # Docker build instructions
+├── docker-compose.yml       # Docker Compose configuration
 ├── endpoints.csv            # Your endpoint list (not committed)
 ├── endpoints.csv.example    # Endpoint list template
 ├── .env                     # Your config (not committed)
-├── .env.example             # Config template
+├── .env copy.example        # Config template
 ├── Makefile
 ├── config/
 │   └── config.go            # Env + CSV parsing

@@ -20,14 +20,18 @@ func main() {
 	}
 
 	// Initialize logger (file stays open for lifetime of process)
-	log, err := logger.New(cfg.LogFile)
+	log, err := logger.New(cfg)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "❌ Logger error: %v\n", err)
 		os.Exit(1)
 	}
 	defer log.Close()
 
-	fmt.Printf("📋 Log file  : %s\n", cfg.LogFile)
+	if cfg.LogOutput == "stdout" {
+		fmt.Printf("📋 Log Output: stdout\n")
+	} else {
+		fmt.Printf("📋 Log Output: file (%s)\n", cfg.LogFile)
+	}
 	fmt.Printf("⚙️  Workers   : %d\n", cfg.WorkerPoolSize)
 	fmt.Printf("📡 Endpoints :\n")
 	for _, ep := range cfg.Endpoints {

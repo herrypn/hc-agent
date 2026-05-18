@@ -45,8 +45,8 @@ func HTTPCheck(name, target string, client *http.Client) Result {
 // It does NOT follow redirects (3xx is counted as UP directly).
 func NewHTTPClient(timeoutSec int) *http.Client {
 	transport := &http.Transport{
-		MaxIdleConns:        100,
-		MaxIdleConnsPerHost: 10,
+		MaxIdleConns:        1000,
+		MaxIdleConnsPerHost: 100,
 		IdleConnTimeout:     90 * time.Second,
 		DisableCompression:  false,
 	}
