@@ -1,6 +1,6 @@
 # hc-agent — Health Check Agent
 
-A lightweight Go agent that periodically checks multiple HTTP and TCP endpoints and writes results to a JSON log file.
+A lightweight, high-concurrency Go agent that periodically checks multiple HTTP and TCP endpoints and writes structured JSON results to a log file, stdout, or Elasticsearch.
 
 ## Features
 
@@ -8,11 +8,12 @@ A lightweight Go agent that periodically checks multiple HTTP and TCP endpoints 
 - 🌐 **HTTP mode** — GET request; 1xx–3xx = UP, else DOWN
 - 🔌 **TCP mode** — dial `host:port`; connect = UP, else DOWN
 - ⚙️ **Env-file config** — all settings in `.env`
-- 📝 **JSON pretty log** — each check appended as a JSON object (or stdout)
+- 📝 **JSON log** — each check appended as a JSON object (file or stdout)
 - 🐳 **Docker Support** — ready to run via `docker-compose`
 - 🚀 **High Concurrency** — configurable worker pool size for 1000+ endpoints
-- 📊 **ELK Streaming** — direct asynchronous log streaming to Elasticsearch
-- 📈 **StatsD Metrics** — push latency and status metrics to StatsD via UDP
+- 📊 **ELK Streaming** — async log streaming to Elasticsearch (toggle on/off via `ENABLE_ELASTICSEARCH`)
+- 📈 **StatsD Metrics** — push latency & status metrics via UDP (toggle on/off via `ENABLE_STATSD`)
+- 🕐 **ISO 8601 Timestamps** — configurable timezone (default `Asia/Jakarta`)
 - ⏱️ **Periodic execution** — configurable interval; runs immediately on start
 - 🛑 **Graceful shutdown** — Ctrl+C / SIGTERM handled cleanly
 
@@ -153,18 +154,36 @@ TCP_TIMEOUT_SECONDS=3
 # Max concurrent workers for checking endpoints
 WORKER_POOL_SIZE=1000
 
-# UDP address for StatsD server (e.g., 127.0.0.1:8125). Leave blank to disable.
+# ── StatsD Metrics ────────────────────────────
+# Set to "true" to enable StatsD metric export
+ENABLE_STATSD=false
+# UDP address for StatsD server (e.g., 127.0.0.1:8125)
 STATSD_ADDRESS=
 # Prefix for metrics sent to StatsD
 STATSD_PREFIX=hc_agent.
 
-# URL to Elasticsearch (leave blank to disable ELK streaming)
+# ── Elasticsearch (ELK) Streaming ─────────────
+# Set to "true" to enable async log streaming to Elasticsearch
+ENABLE_ELASTICSEARCH=false
+# URL to Elasticsearch (e.g., http://localhost:9200)
 ELASTICSEARCH_URL=
 # Elasticsearch Index Name
 ELASTICSEARCH_INDEX=hc-agent-logs
 # API Key for authentication (Authorization: ApiKey <KEY>)
 ELASTICSEARCH_API_KEY=
+
+# ── Timestamp ─────────────────────────────────
+# IANA timezone for ISO 8601 log timestamps (default: Asia/Jakarta)
+TIMESTAMP_TIMEZONE=Asia/Jakarta
 ```
+
+#### Feature Toggles
+
+| Variable | Values | Default | Description |
+|---|---|---|---|
+| `ENABLE_STATSD` | `true` / `false` | `false` | Enable StatsD metric export via UDP |
+| `ENABLE_ELASTICSEARCH` | `true` / `false` | `false` | Enable async log streaming to Elasticsearch |
+| `TIMESTAMP_TIMEZONE` | Any IANA timezone | `Asia/Jakarta` | Timezone for ISO 8601 timestamps in log entries |
 
 ### 3. Edit `endpoints.csv`
 
@@ -276,13 +295,15 @@ hc-agent/
 ├── .env copy.example        # Config template
 ├── Makefile
 ├── config/
-│   └── config.go            # Env + CSV parsing
+│   └── config.go            # Env + CSV parsing, feature toggles
 ├── checker/
 │   ├── result.go            # Shared Result type
 │   ├── http.go              # HTTP check
 │   └── tcp.go               # TCP check
 ├── logger/
-│   └── logger.go            # JSON log writer
+│   └── logger.go            # JSON log writer + ELK streaming
+├── statsd/
+│   └── statsd.go            # Async UDP StatsD client
 └── scheduler/
-    └── scheduler.go         # Periodic runner
+    └── scheduler.go         # Periodic runner with worker pool
 ```
