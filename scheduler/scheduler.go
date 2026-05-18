@@ -1,10 +1,11 @@
 package scheduler
 
 import (
-	"fmt"
+	"log/slog"
 	"hc-agent/checker"
 	"hc-agent/config"
 	"hc-agent/logger"
+	"hc-agent/statsd"
 	"net/http"
 	"sync"
 	"time"
@@ -13,20 +14,22 @@ import (
 // Runner holds all dependencies and executes periodic health checks
 type Runner struct {
 	cfg        *config.Config
-	logger     *logger.Logger
-	httpClient *http.Client
+	logger       *logger.Logger
+	statsdClient *statsd.Client
+	httpClient   *http.Client
 	sem        chan struct{} // semaphore: caps concurrent goroutines
 }
 
 // New creates a new Runner.
 // It builds one shared HTTP client (connection pooling) and a semaphore
 // sized to cfg.WorkerPoolSize so resource use stays bounded.
-func New(cfg *config.Config, log *logger.Logger) *Runner {
+func New(cfg *config.Config, log *logger.Logger, sc *statsd.Client) *Runner {
 	return &Runner{
-		cfg:        cfg,
-		logger:     log,
-		httpClient: checker.NewHTTPClient(cfg.HTTPTimeoutSeconds),
-		sem:        make(chan struct{}, cfg.WorkerPoolSize),
+		cfg:          cfg,
+		logger:       log,
+		statsdClient: sc,
+		httpClient:   checker.NewHTTPClient(cfg.HTTPTimeoutSeconds),
+		sem:          make(chan struct{}, cfg.WorkerPoolSize),
 	}
 }
 
@@ -50,23 +53,22 @@ func (r *Runner) RunOnce() {
 			case config.ModeTCP:
 				result = checker.TCPCheck(ep.Name, ep.Target, r.cfg.TCPTimeoutSeconds)
 			default:
-				fmt.Printf("[WARN] unknown mode %q for endpoint %q, skipping\n", ep.Mode, ep.Name)
+				slog.Warn("Unknown mode for endpoint, skipping", "mode", ep.Mode, "name", ep.Name)
 				return
 			}
 
-			// Print to stdout
-			icon := "✅"
 			if result.Status == checker.StatusDown {
-				icon = "❌"
+				slog.Error("Check failed", "mode", result.Mode, "name", result.Name, "target", result.Target, "latency_ms", result.LatencyMs, "error", result.Error)
+			} else {
+				slog.Info("Check success", "mode", result.Mode, "name", result.Name, "target", result.Target, "latency_ms", result.LatencyMs)
 			}
-			fmt.Printf("%s [%s] %s (%s) — %dms", icon, result.Mode, result.Name, result.Target, result.LatencyMs)
-			if result.Error != "" {
-				fmt.Printf(" — error: %s", result.Error)
-			}
-			fmt.Println()
 
 			if err := r.logger.Write(result); err != nil {
-				fmt.Printf("[ERROR] failed to write log: %v\n", err)
+				slog.Error("Failed to write log", "error", err)
+			}
+			
+			if r.statsdClient != nil {
+				r.statsdClient.Send(result)
 			}
 		}(ep)
 	}
@@ -75,8 +77,7 @@ func (r *Runner) RunOnce() {
 
 // Start runs checks immediately then on every tick until stop is closed.
 func (r *Runner) Start(stop <-chan struct{}) {
-	fmt.Printf("🚀 Health check agent started — interval: %ds, endpoints: %d, workers: %d\n",
-		r.cfg.IntervalSeconds, len(r.cfg.Endpoints), r.cfg.WorkerPoolSize)
+	slog.Info("Health check agent started", "interval", r.cfg.IntervalSeconds, "endpoints", len(r.cfg.Endpoints), "workers", r.cfg.WorkerPoolSize)
 
 	r.RunOnce() // immediate first run
 
@@ -86,10 +87,10 @@ func (r *Runner) Start(stop <-chan struct{}) {
 	for {
 		select {
 		case <-ticker.C:
-			fmt.Printf("\n🔄 Running checks at %s\n", time.Now().Format(time.RFC3339))
+			slog.Info("Running checks", "time", time.Now().Format(time.RFC3339))
 			r.RunOnce()
 		case <-stop:
-			fmt.Println("\n🛑 Agent shutting down gracefully.")
+			slog.Info("Agent shutting down gracefully")
 			return
 		}
 	}

@@ -34,12 +34,22 @@ type Config struct {
 	LogOutput          string
 	HTTPTimeoutSeconds int
 	TCPTimeoutSeconds  int
-	WorkerPoolSize     int // max concurrent endpoint checks
+	WorkerPoolSize     int    // max concurrent endpoint checks
+	AppEnv             string // e.g. dev, prod
 
-	// Elasticsearch
+	// Timestamp
+	TimestampTimezone string // IANA timezone name, e.g. "Asia/Jakarta"
+
+	// Elasticsearch (ELK) streaming
+	EnableElasticsearch bool
 	ElasticsearchURL    string
 	ElasticsearchIndex  string
 	ElasticsearchAPIKey string
+
+	// StatsD metrics
+	EnableStatsD  bool
+	StatsdAddress string
+	StatsdPrefix  string
 }
 
 // Load reads .env (if present) and parses all config from environment
@@ -90,6 +100,19 @@ func Load(envFile string) (*Config, error) {
 		workerPool = 1
 	}
 
+	appEnv := os.Getenv("APP_ENV")
+	if appEnv == "" {
+		appEnv = "dev"
+	}
+
+	// Timestamp timezone
+	timestampTZ := os.Getenv("TIMESTAMP_TIMEZONE")
+	if timestampTZ == "" {
+		timestampTZ = "Asia/Jakarta"
+	}
+
+	// Elasticsearch (ELK) streaming — controlled by ENABLE_ELASTICSEARCH=true
+	enableES := strings.ToLower(os.Getenv("ENABLE_ELASTICSEARCH")) == "true"
 	esURL := strings.TrimRight(os.Getenv("ELASTICSEARCH_URL"), "/")
 	esIndex := os.Getenv("ELASTICSEARCH_INDEX")
 	if esIndex == "" {
@@ -97,17 +120,34 @@ func Load(envFile string) (*Config, error) {
 	}
 	esAPIKey := os.Getenv("ELASTICSEARCH_API_KEY")
 
+	// StatsD metrics — controlled by ENABLE_STATSD=true
+	enableStatsD := strings.ToLower(os.Getenv("ENABLE_STATSD")) == "true"
+	statsdAddress := os.Getenv("STATSD_ADDRESS")
+	statsdPrefix := os.Getenv("STATSD_PREFIX")
+	if statsdPrefix == "" {
+		statsdPrefix = "hc_agent."
+	}
+	if !strings.HasSuffix(statsdPrefix, ".") {
+		statsdPrefix += "."
+	}
+
 	return &Config{
-		Endpoints:          endpoints,
-		IntervalSeconds:    interval,
-		LogFile:            logFile,
-		LogOutput:          logOutput,
-		HTTPTimeoutSeconds: httpTimeout,
-		TCPTimeoutSeconds:  tcpTimeout,
-		WorkerPoolSize:     workerPool,
-		ElasticsearchURL:   esURL,
-		ElasticsearchIndex: esIndex,
+		Endpoints:           endpoints,
+		IntervalSeconds:     interval,
+		LogFile:             logFile,
+		LogOutput:           logOutput,
+		HTTPTimeoutSeconds:  httpTimeout,
+		TCPTimeoutSeconds:   tcpTimeout,
+		WorkerPoolSize:      workerPool,
+		AppEnv:              appEnv,
+		TimestampTimezone:   timestampTZ,
+		EnableElasticsearch: enableES,
+		ElasticsearchURL:    esURL,
+		ElasticsearchIndex:  esIndex,
 		ElasticsearchAPIKey: esAPIKey,
+		EnableStatsD:        enableStatsD,
+		StatsdAddress:       statsdAddress,
+		StatsdPrefix:        statsdPrefix,
 	}, nil
 }
 

@@ -12,6 +12,7 @@ A lightweight Go agent that periodically checks multiple HTTP and TCP endpoints 
 - 🐳 **Docker Support** — ready to run via `docker-compose`
 - 🚀 **High Concurrency** — configurable worker pool size for 1000+ endpoints
 - 📊 **ELK Streaming** — direct asynchronous log streaming to Elasticsearch
+- 📈 **StatsD Metrics** — push latency and status metrics to StatsD via UDP
 - ⏱️ **Periodic execution** — configurable interval; runs immediately on start
 - 🛑 **Graceful shutdown** — Ctrl+C / SIGTERM handled cleanly
 
@@ -134,6 +135,9 @@ ENDPOINTS_FILE=./endpoints.csv
 # How often to run checks (seconds)
 INTERVAL_SECONDS=30
 
+# Environment name (e.g., dev, prod) added to logs and metric prefix
+APP_ENV=prod
+
 # Output log file path (directory is created automatically)
 LOG_FILE=./logs/hc.log
 
@@ -148,6 +152,11 @@ TCP_TIMEOUT_SECONDS=3
 
 # Max concurrent workers for checking endpoints
 WORKER_POOL_SIZE=1000
+
+# UDP address for StatsD server (e.g., 127.0.0.1:8125). Leave blank to disable.
+STATSD_ADDRESS=
+# Prefix for metrics sent to StatsD
+STATSD_PREFIX=hc_agent.
 
 # URL to Elasticsearch (leave blank to disable ELK streaming)
 ELASTICSEARCH_URL=
@@ -226,32 +235,16 @@ Press **Ctrl+C** or send `SIGTERM` to the process.
 
 ## Log Format
 
-Each check appends a pretty-printed JSON object to the log file:
+Each check appends a JSON object to the log file (or stdout):
 
 **UP example:**
 ```json
-{
-  "timestamp": "2026-04-28T14:00:00+07:00",
-  "name": "Google",
-  "mode": "http",
-  "target": "https://www.google.com",
-  "status": "UP",
-  "status_code": 200,
-  "latency_ms": 237
-}
+{"timestamp":"2026-04-28T14:00:00+07:00","env":"prod","name":"Google","mode":"http","target":"https://www.google.com","status":"UP","status_code":200,"latency_ms":237}
 ```
 
 **DOWN example:**
 ```json
-{
-  "timestamp": "2026-04-28T14:00:01+07:00",
-  "name": "Redis",
-  "mode": "tcp",
-  "target": "localhost:6379",
-  "status": "DOWN",
-  "latency_ms": 3,
-  "error": "dial tcp 127.0.0.1:6379: connect: connection refused"
-}
+{"timestamp":"2026-04-28T14:00:01+07:00","env":"prod","name":"Redis","mode":"tcp","target":"localhost:6379","status":"DOWN","latency_ms":3,"error":"dial tcp 127.0.0.1:6379: connect: connection refused"}
 ```
 
 ---

@@ -11,6 +11,9 @@ ENDPOINTS_FILE=./endpoints.csv
 # How often to run checks (seconds)
 INTERVAL_SECONDS=30
 
+# Environment name (e.g., dev, prod) added to logs and metric prefix
+APP_ENV=prod
+
 # Output log file path (directory will be created if missing)
 LOG_FILE=./logs/hc.log
 
@@ -24,11 +27,30 @@ HTTP_TIMEOUT_SECONDS=5
 TCP_TIMEOUT_SECONDS=3
 
 # ──────────────────────────────────────────────
+# StatsD Metrics
+# ──────────────────────────────────────────────
+# Set to "true" to enable StatsD metric export
+ENABLE_STATSD=false
+# UDP address for StatsD server (e.g., 127.0.0.1:8125)
+STATSD_ADDRESS=
+# Prefix for metrics sent to StatsD
+STATSD_PREFIX=hc_agent.
+
+# ──────────────────────────────────────────────
 # Elasticsearch (ELK) Streaming
 # ──────────────────────────────────────────────
-# URL to Elasticsearch (leave blank to disable ELK streaming)
+# Set to "true" to enable async log streaming to Elasticsearch
+ENABLE_ELASTICSEARCH=false
+# URL to Elasticsearch (e.g., http://localhost:9200)
 ELASTICSEARCH_URL=
 # Elasticsearch Index Name
 ELASTICSEARCH_INDEX=hc-agent-logs
 # API Key for authentication (Authorization: ApiKey <KEY>)
 ELASTICSEARCH_API_KEY=
+
+# ──────────────────────────────────────────────
+# Timestamp
+# ──────────────────────────────────────────────
+# IANA timezone name for ISO 8601 log timestamps.
+# Default: Asia/Jakarta  (UTC+7 / WIB)
+TIMESTAMP_TIMEZONE=Asia/Jakarta
